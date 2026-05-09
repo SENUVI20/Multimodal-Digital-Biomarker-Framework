@@ -40,7 +40,7 @@ from config.settings import (
     MIMIC_PROCESSED_BASE_DIR,
 )
 
-from tc_wpn.data.extraction_v2 import (
+from src.tc_wpn.data.extraction_v2 import (
     load_csv_safe,
     identify_anxiety_patients,
     identify_control_patients,
