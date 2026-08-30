@@ -32,7 +32,7 @@ class RosterController extends ChangeNotifier {
   List<Patient> _patients = [];
   List<ClinicalAlert> _alerts = [];
   List<SupportNote> _siteSupport = [];
-  Map<String, FusionResult> _latestFusion = {};
+  final Map<String, FusionResult> _latestFusion = {};
   bool _loading = true;
   Map<String, dynamic>? _modelInfo;
   Map<String, dynamic>? _backendInfo;
@@ -323,6 +323,23 @@ class ChartController extends ChangeNotifier {
       return resolved;
     }
 
+    // Patient-first: the patient registered in AURA before visiting the
+    // clinic. Attach links the clinician to the subject AURA already created.
+    if (_participantIdPattern.hasMatch(mrn.trim().toUpperCase())) {
+      final attached = await _backend.attach(
+        appUserId: mrn.trim().toUpperCase(),
+        mrn: mrn,
+        enrolledBy: clinicianId,
+      );
+      if (attached != null) {
+        _subjectId = attached;
+        await _linkBehaviouralId(attached);
+        await RecordStore.saveSubjectId(mrn, attached);
+        notifyListeners();
+        return attached;
+      }
+    }
+
     final enrolment = await _backend.enrol(mrn: mrn, enrolledBy: clinicianId);
     _subjectId = enrolment.subjectId;
     await _linkBehaviouralId(enrolment.subjectId);
@@ -482,8 +499,9 @@ class ChartController extends ChangeNotifier {
     // A blocked fusion is GREY and has no composite. It is not an escalation,
     // and it must not be silently treated as one in either direction.
     if (!result.hasComposite) return;
-    if (result.band != AlertBand.red && result.band != AlertBand.darkRed)
+    if (result.band != AlertBand.red && result.band != AlertBand.darkRed) {
       return;
+    }
 
     await roster.raiseAlert(ClinicalAlert(
       id: _uuid.v4(),

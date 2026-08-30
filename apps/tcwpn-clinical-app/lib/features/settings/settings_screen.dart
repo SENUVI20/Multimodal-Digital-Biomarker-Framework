@@ -6,6 +6,7 @@
 // from configuration or from the model service's own /health response; nothing
 // is a literal typed into the UI.
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -72,7 +73,7 @@ class SettingsScreen extends StatelessWidget {
             ),
           ),
           const SizedBox(height: Ds.s5),
-          SectionLabel('Services ClinAnx uses'),
+          const SectionLabel('Services ClinAnx uses'),
           Panel(
             child: Column(
               children: [
@@ -109,7 +110,7 @@ class SettingsScreen extends StatelessWidget {
                 'clinician timeline, keyed by subject_id.',
           ),
           const SizedBox(height: Ds.s5),
-          SectionLabel('Model information'),
+          const SectionLabel('Model information'),
           Panel(
             child: info == null
                 ? const Text(
@@ -146,14 +147,14 @@ class SettingsScreen extends StatelessWidget {
                   ),
           ),
           const SizedBox(height: Ds.s5),
-          SectionLabel('Connection security'),
+          const SectionLabel('Connection security'),
           const _PinningPanel(),
           const SizedBox(height: Ds.s5),
-          SectionLabel('Data governance'),
-          Panel(
+          const SectionLabel('Data governance'),
+          const Panel(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
-              children: const [
+              children: [
                 _GovRow(Icons.lock_outline_rounded, 'Credentials',
                     'Stored in the device keychain, encrypted at rest.'),
                 Divider(height: Ds.s5),
@@ -206,8 +207,7 @@ class SettingsScreen extends StatelessWidget {
       ),
     );
     if (ok != true || !context.mounted) return;
-    await SecureStore.signOut();
-    Session.clear();
+    await Session.signOut();
     if (!context.mounted) return;
     Navigator.pushAndRemoveUntil(
       context,
@@ -341,7 +341,19 @@ class _PinningPanelState extends State<_PinningPanel> {
 
     return Column(
       children: [
-        if (kPinningDisabled)
+        if (kIsWeb)
+          const Padding(
+            padding: EdgeInsets.only(bottom: Ds.s3),
+            child: InlineNotice(
+              icon: Icons.gpp_maybe_outlined,
+              tone: Ds.amber,
+              text: 'This is a web build. Certificate pinning is a '
+                  'native-only capability, so the browser performs TLS '
+                  'validation instead. Use the Android or iOS build with '
+                  'patient data.',
+            ),
+          )
+        else if (kPinningDisabled)
           const Padding(
             padding: EdgeInsets.only(bottom: Ds.s3),
             child: InlineNotice(
@@ -362,8 +374,8 @@ class _PinningPanelState extends State<_PinningPanel> {
             ),
           )
         else if (SecureHttp.needsReview)
-          Padding(
-            padding: const EdgeInsets.only(bottom: Ds.s3),
+          const Padding(
+            padding: EdgeInsets.only(bottom: Ds.s3),
             child: InlineNotice(
               icon: Icons.update_outlined,
               tone: Ds.amber,
@@ -386,7 +398,7 @@ class _PinningPanelState extends State<_PinningPanel> {
                   const SizedBox(width: Ds.s3),
                   Expanded(
                     child: Text(
-                      configured && !kPinningDisabled
+                      configured && !kPinningDisabled && !kIsWeb
                           ? 'Traffic is restricted to pinned certificate '
                               'authorities'
                           : 'Pinning is not active',
